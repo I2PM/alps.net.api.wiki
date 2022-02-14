@@ -120,3 +120,10 @@ Now the importer parses instances always to classes of type `IVisioExportableWit
 The described solution is dynamical. Single classes must not be registered and the parser can dynamically parse new classes once they are implemented.
 If somehow a condition cannot be fulfilled, it is possible to skip step 1 and inject a hardcoded factory that ignores the parsing dictionary.
 The new classes will not appear in the parsing dictionary, but the parser might nevertheless return instances of classes that might fit to the incoming ontology class name. It might be quick but dirty, so it is advised to follow step 1 as well as step 2.
+
+## Extending the ontology class tree as well
+
+The previous solution covers only scenarios where the loaded ontology is unchanged and only the C# implementations are extended by new classes.
+It is as well possible to write new ontology classes and parse those classes to own C# class instances.
+To do so, it is important to remember that the parser performs a 1 on 1 mapping on both generated trees.
+This way, it is only possible for a new C# class to be mapped with a new ontology class if they are in the same tree layer and extend the same classes (respectively C# and ontology).
