@@ -23,7 +23,7 @@ If the Standard PASS and/or ALPS file have not been loaded before, their locatio
 
 Assuming the file for defining the current Standard PASS exists in „C:/Documents/PASS/standard_PASS_ont_v_1.1.0.owl", the ALPS file in "C:/Documents/PASS/abstract-layered-pass-ont.owl", and the model that is to be loaded in  "C:/Documents/PASS/myModel.owl", the model can be loaded with the following code:
 
-```
+```C#
 IPASSReaderWriter io = PASSReaderWriter.getInstance();
 
 // Prepare the paths to the structure-defining owl files
