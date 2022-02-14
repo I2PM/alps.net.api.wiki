@@ -10,6 +10,9 @@ Here, only parts of the model components might be implemented by new classes, or
 Every standard implementation of a component the interacts with other component is implemented against the interface, so single implementations of components can be easily replaced.
 
 
+***
+
+
 ## Scenario 2: Parse standard elements from an ontology to own/new implementations
 
 As described in [Import](https://github.com/I2PM/alps.net.api/wiki/Import-Export-(Parsing)#import) under section import, a model might be imported from an ontology.
@@ -21,11 +24,99 @@ Therefor, every model element should also contain a corresponding VisioShape rep
 All model elements should not be parsed to the standard library implementation, but to a new, self-defined Visio implementation.
 
 <p align="center">
-<img src="https://github.com/I2PM/alps.net.api/blob/main/ExtendVisioSubject.png" alt="Simple UML diagram for extending a standard implementation with own implementation"/>
+<img width="800" src="https://github.com/I2PM/alps.net.api/blob/main/ExtendVisioSubject.png" alt="Simple UML diagram for extending a standard implementation with own implementation"/>
 </p>
 
-### Solution 1: Changing the class factory of the parser
+### Solution Part 1: Modify the new class
 
 To understand this, it cannot hurt to take a look on how the ontology parser works.
-Read more about in [Import: Understanding the parser](https://github.com/I2PM/alps.net.api/wiki/Import-Export-(Parsing)#additional-understanding-the-parser)
+Read more about it in [Import: Understanding the parser](https://github.com/I2PM/alps.net.api/wiki/Import-Export-(Parsing)#additional-understanding-the-parser).
 
+Once we have our own implementation of ontology classes (like in the image above a class `VisioFullySpecifiedSubject` extending the basic implementation `FullySpecifiedSubject` from the library), we can modify the parser to parse the ontology classes to our implementation.
+
+The importer searches for possible classes using the [ReflectiveEnumerator](https://github.com/I2PM/alps.net.api/blob/main/alps%20.net%20api/alps.net.api/util/ReflectiveEnumerator.cs) class. The ReflectiveEnumerator only searches inside the library's assembly for classes. To register the current project's assembly, call the static method
+```C#
+ReflectiveEnumerator.addAssemblyToCheckForTypes(Assembly.GetExecutingAssembly());
+```
+once in the executing assembly.
+
+The ReflectiveEnumerator will only use classes if the following conditions are fulfilled:
+* The class is a child class of the `PASSProcessModelElement` class
+* The class has a **public** constructor that consists only of parameters that are either nullable or define a default value.
+_This condition exists because the enumerator creates initially an empty instance of each class, filling the constructor with only null or defaults.
+These empty instances are stored in the parsing dictionary._
+* The class must override the method
+```C#
+IParseablePASSProcessModelElement getParsedInstance();
+```
+It should return a new and fresh instance of the class.
+This method is used every time an ontology instance is parsed to a C# instance.
+
+The class then should look like this:
+
+```C#
+public class VisioFullySpecifiedSubject : FullySpecifiedSubject, IVisioExportableWithShape
+    {
+        private Visio.Shape shape;
+        
+        // Protected Constructor for getParsedInstance(), so no parameters will be set here or in base implementation
+        protected VisioFullySpecifiedSubject() {}
+
+        // All parameters are nullable or define a default value
+        public VisioFullySpecifiedSubject(string exampleBaseArgument)
+            : base(exampleBaseArgument) {  }
+
+        public override IParseablePASSProcessModelElement getParsedInstance()
+        {
+            return new VisioFullySpecifiedSubject();
+        }
+
+        public Visio.Shape getShape()
+        {
+            return shape;
+        }
+
+        public void setShape(Visio.Shape shape)
+        {
+            this.shape = shape;
+        }
+    }
+```
+
+Now, the parser knows about the class.
+To pair it with the right ontology class, the method
+```C#
+string getClassName();
+```
+inherited by interface [IParseablePASSProcessModelElement](https://github.com/I2PM/alps.net.api/blob/main/alps%20.net%20api/alps.net.api/parsing/IParseablePASSProcessModelElement.cs) must return the name of the ontology class. As we extend the standard implementation of the FullySpecifiedSubject in our example, this condition is already fulfilled.
+
+### Solution Part 2: Changing the class factory of the parser
+
+The parsing dictionary will now contain 2 instances for the ontology class name "FullySpecifiedSubject".
+The factory finally decides which class is taken to create new instances.
+To assure that the new class is chosen, it is best to create an own factory (i.e. extend the [BasicPASSProcessModelElementFactory](https://github.com/I2PM/alps.net.api/blob/main/alps%20.net%20api/alps.net.api/parsing/BasicPASSProcessModelElementFactory.cs)).
+It might look like this:
+```C#
+class VisioClassFactory : BasicPASSProcessModelElementFactory
+    {
+        protected override KeyValuePair<IParseablePASSProcessModelElement, string> decideForElement
+            (IDictionary<IParseablePASSProcessModelElement, string> possibleElements)
+        {
+            foreach (KeyValuePair<IParseablePASSProcessModelElement, string> pair in possibleElements)
+            {
+                if (pair.Key is IVisioExportable) return pair;
+            }
+            return base.decideForElement(possibleElements);
+        }
+    }
+```
+the factory can then be injected into the importer calling
+```C#
+importer.setModelElementFactory(new VisioClassFactory());
+```
+
+Now the importer parses instances always to classes of type `IVisioExportableWithShape` if it finds matching classes.
+
+The described solution is dynamical. Single classes must not be registered and the parser can dynamically parse new classes once they are implemented.
+If somehow a condition cannot be fulfilled, it is possible to skip step 1 and inject a hardcoded factory that ignores the parsing dictionary.
+The new classes will not appear in the parsing dictionary, but the parser might nevertheless return instances of classes that might fit to the incoming ontology class name. It might be quick but dirty, so it is advised to follow step 1 as well as step 2.
