@@ -3,11 +3,11 @@
 The library can easily be extended by own classes, which then can be filled with new functionality.
 There are different scenarios for extending given classes of the library, and different ways to do it.
 
-## Scenario 1: Standard in-memory modelling
+## Scenario 1: Standard in-memory modelling, ignore im- and export
 
-This scenario is pretty simple, as the user only has to implement the given interface of a model component to write its own component.
+Simple and straight forward, since the user only has to implement the given interface of a model component to create a new own component.
 Here, only parts of the model components might be implemented by new classes, or all of them.
-Every standard implementation of a component the interacts with other component is implemented against the interface, so single implementations of components can be easily replaced.
+Every existing standard implementation of a component contained in the alps.net.api which interacts with other components is implemented against interfaces, so explicit implementations of components can be easily replaced.
 
 
 ***
