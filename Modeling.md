@@ -6,9 +6,11 @@
 
 The interface `IPASSProcessModelElement` represents all classes that can act as model element and therefor can be contained by a PASS process model. 
 Inside a model, every element must have a unique identifier to function properly. This identifier is called the model component ID.
+
 All constructors of classes extending the standard `PASSProcessModelElement` class contain an argument `string labelForID = null`. Internally, this label is used to generate a unique ID using the label. The same result may be achieved by calling
 `string createUniqueModelComponentID(string labelForID = null, bool addLabel = true);`
 with the desired label. The model component ID created this way will always be unique, as it consists of the label as well as generated [guid](https://de.wikipedia.org/wiki/Globally_Unique_Identifier).
+
 If the modeled ID should be exactly as specified by the modeling person, the method
 `void setModelComponentID(string id);`
 can be used. The caller of this function then is responsible for securing the uniqueness of the ID.
